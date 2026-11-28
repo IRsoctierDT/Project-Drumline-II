@@ -240,6 +240,7 @@ export default function App() {
                 {activeScreen === 'overview' && (
                   <OverviewView
                     events={visibleEvents}
+                    rules={rules}
                     totalCorpusCount={evaluatedCorpus.length}
                     isReplaying={isReplaying}
                     onInspectEvent={handleInspectEvent}

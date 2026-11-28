@@ -116,3 +116,46 @@ export interface RepoFile {
   description: string;
   content: string;
 }
+
+export interface ThreatIntelAdvisory {
+  cveId: string;
+  vendorProject: string;
+  product: string;
+  vulnerabilityName: string;
+  dateAdded: string;
+  dueDate: string;
+  shortDescription: string;
+  requiredAction: string;
+  knownRansomwareCampaignUse: string;
+  cwes: string[];
+  referenceUrl: string;
+}
+
+export interface ThreatIntelTechniqueFeed {
+  techniqueId: string;
+  name: string;
+  tactic: string;
+  mitreUrl: string;
+  liveSummary: string;
+  mitigations: string[];
+  dataSources: string[];
+  advisoryCount: number;
+  ransomwareLinkedCount: number;
+  recentAdvisories: ThreatIntelAdvisory[];
+  feedSource: string;
+  lastUpdated: string;
+}
+
+export interface ThreatIntelResponse {
+  fetchedAtUtc: string;
+  cached: boolean;
+  sources: {
+    cisaKevVersion: string;
+    cisaKevReleased: string;
+    cisaKevTotalCount: number;
+    mitreAttackVersion: string;
+    mitreAttackModified: string;
+  };
+  techniques: ThreatIntelTechniqueFeed[];
+}
+

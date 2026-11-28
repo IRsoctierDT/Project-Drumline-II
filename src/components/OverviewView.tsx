@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Upload } from 'lucide-react';
-import { KillChainPhase, LogEvent, ScreenId, SeverityLevel } from '../types/soc';
+import { DetectionRule, KillChainPhase, LogEvent, ScreenId, SeverityLevel } from '../types/soc';
 import { INCIDENT_META } from '../data/incidentDataset';
+import { ThreatIntelSection } from './ThreatIntelSection';
+import { IntrusionDetectionPanels } from './IntrusionDetectionPanels';
+import { NetworkTopologyGraph } from './NetworkTopologyGraph';
 
 interface OverviewViewProps {
   events: LogEvent[];
+  rules: DetectionRule[];
   totalCorpusCount: number;
   isReplaying: boolean;
   onInspectEvent: (eventId: string) => void;
@@ -32,6 +36,7 @@ const SEVERITY_TEXT_COLOR: Record<SeverityLevel, string> = {
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   events,
+  rules,
   totalCorpusCount,
   isReplaying,
   onInspectEvent,
@@ -530,6 +535,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* D3.js Interactive Network Topology & Attack Data Flow Graph */}
+      <NetworkTopologyGraph events={events} onInspectEvent={onInspectEvent} />
+
+      {/* Real-Time Threat Intelligence Feeds for Identified MITRE ATT&CK Techniques */}
+      <ThreatIntelSection events={events} onInspectEvent={onInspectEvent} />
+
+      {/* 3 Intrusion Detection Panels: IDS Sensor Matrix, IOC Watchlist, DNS Entropy & Egress Anomaly */}
+      <IntrusionDetectionPanels
+        events={events}
+        rules={rules}
+        onInspectEvent={onInspectEvent}
+        onNavigateToRules={() => onNavigate('rules')}
+      />
 
       {/* Bottom Split: High-Priority Alerts Table + Top Malicious Source IPs */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
