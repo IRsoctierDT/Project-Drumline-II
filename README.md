@@ -104,6 +104,28 @@ python3 scripts/report_generator.py \
 
 ---
 
+## Testing
+
+Unit tests use [pytest](https://docs.pytest.org) and live in `tests/`. Settings are in `pytest.ini`.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+`tests/test_log_analyzer.py` covers the detection rules, entropy heuristic, IOC extraction, evidence hashing and report rendering. It uses a synthetic log written to a temporary directory, so it does not need `data/drumline_ii_sample.log`.
+
+### Run/debug configurations
+
+| IDE | Location | Configurations |
+|---|---|---|
+| VS Code / Cursor | `.vscode/launch.json` | Dev server, Open dashboard in Chrome, Tests (pytest), Log analyzer, Report generator |
+| PyCharm / WebStorm | `.run/*.run.xml` | Dev server, Tests (pytest), Log analyzer, Report generator |
+
+---
+
 ## Audit & Compliance Alignment
 
 - **NIST SP 800-61 Rev. 2:** Separates Detection & Analysis, Containment/Eradication/Recovery, and Post-Incident Lessons Learned.
