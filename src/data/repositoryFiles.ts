@@ -5,7 +5,17 @@ import reportGeneratorContent from '../../scripts/report_generator.py?raw';
 import incidentTemplateContent from '../../templates/incident_report_template.md?raw';
 import custodyTemplateContent from '../../templates/evidence_chain_of_custody.md?raw';
 import analysisNotesContent from '../../docs/ANALYSIS_NOTES.md?raw';
-import sampleLogContent from '../../data/drumline_ii_sample.log?raw';
+
+// Loaded through a glob so the dashboard still builds when the sample corpus
+// is absent from a checkout; the repository view then shows a placeholder.
+const sampleLogModules = import.meta.glob('../../data/drumline_ii_sample.log', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const sampleLogContent =
+  Object.values(sampleLogModules)[0] ??
+  '[data/drumline_ii_sample.log is not present in this checkout.]';
 
 export const REPOSITORY_FILES: RepoFile[] = [
   {

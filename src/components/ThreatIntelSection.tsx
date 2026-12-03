@@ -15,6 +15,8 @@ import {
   ThreatIntelTechniqueFeed,
 } from '../types/soc';
 
+const IS_STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true';
+
 interface ThreatIntelSectionProps {
   events: LogEvent[];
   onInspectEvent: (eventId: string) => void;
@@ -109,6 +111,16 @@ export const ThreatIntelSection: React.FC<ThreatIntelSectionProps> = ({
         setLoading((prev) => prev || !feedData);
       }
       setError(null);
+
+      if (IS_STATIC_PREVIEW) {
+        // The hosted preview has no server to proxy the CISA KEV / MITRE ATT&CK feeds.
+        setError(
+          'Live threat-intelligence feeds are not available in the static preview. Clone the repository and run `npm run dev` to load them from CISA KEV and MITRE ATT&CK.'
+        );
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
 
       try {
         const params = new URLSearchParams({ techniques: idsKey });

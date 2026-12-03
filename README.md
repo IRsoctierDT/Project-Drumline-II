@@ -7,6 +7,22 @@ An end-to-end Security Operations Center (SOC) incident response repository comb
 
 ---
 
+## Dashboard Preview
+
+**Live preview:** https://irsoctierdt.github.io/Project-Drumline-II/
+
+The hosted preview is a static build with no backend. Everything runs in the browser except the live threat-intelligence panel, which needs the local server (`npm run dev`) to reach the CISA KEV and MITRE ATT&CK feeds.
+
+![Security overview](docs/preview/overview.png)
+
+![Log analysis](docs/preview/log-analysis.png)
+
+![Incident report](docs/preview/incident-report.png)
+
+The preview is built and published by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (`npm run build:preview`).
+
+---
+
 ## What did you build?
 
 **Project Drumline II** is a structured incident response toolkit and real-time visualization workbench built around a multi-stage Linux web-to-database intrusion corpus (`INC-2026-0419`). The repository delivers four integrated layers:
@@ -85,6 +101,28 @@ python3 scripts/report_generator.py \
   --incident-id INC-2026-0419 \
   --output docs/INCIDENT_REPORT_INC-2026-0419.md
 ```
+
+---
+
+## Testing
+
+Unit tests use [pytest](https://docs.pytest.org) and live in `tests/`. Settings are in `pytest.ini`.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+`tests/test_log_analyzer.py` covers the detection rules, entropy heuristic, IOC extraction, evidence hashing and report rendering. It uses a synthetic log written to a temporary directory, so it does not need `data/drumline_ii_sample.log`.
+
+### Run/debug configurations
+
+| IDE | Location | Configurations |
+|---|---|---|
+| VS Code / Cursor | `.vscode/launch.json` | Dev server, Open dashboard in Chrome, Tests (pytest), Log analyzer, Report generator |
+| PyCharm / WebStorm | `.run/*.run.xml` | Dev server, Tests (pytest), Log analyzer, Report generator |
 
 ---
 
