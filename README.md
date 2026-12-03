@@ -7,6 +7,22 @@ An end-to-end Security Operations Center (SOC) incident response repository comb
 
 ---
 
+## Dashboard Preview
+
+**Live preview:** https://irsoctierdt.github.io/Project-Drumline-II/
+
+The hosted preview is a static build with no backend. Everything runs in the browser except the live threat-intelligence panel, which needs the local server (`npm run dev`) to reach the CISA KEV and MITRE ATT&CK feeds.
+
+![Security overview](docs/preview/overview.png)
+
+![Log analysis](docs/preview/log-analysis.png)
+
+![Incident report](docs/preview/incident-report.png)
+
+The preview is built and published by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (`npm run build:preview`).
+
+---
+
 ## What did you build?
 
 **Project Drumline II** is a structured incident response toolkit and real-time visualization workbench built around a multi-stage Linux web-to-database intrusion corpus (`INC-2026-0419`). The repository delivers four integrated layers:
