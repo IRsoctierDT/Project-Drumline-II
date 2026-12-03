@@ -2,5 +2,5 @@
   "name": "Project Drumline II",
   "description": "SOC incident response workbench, real-time security log analyzer, formal incident report generator, and audit-ready automation repository.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
