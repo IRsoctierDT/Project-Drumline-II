@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { LogEvent, LogSource, SeverityLevel } from '../types/soc';
 import { downloadTextFile } from '../utils/logEngine';
+import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 
 interface LogAnalysisViewProps {
   events: LogEvent[];
@@ -489,20 +490,37 @@ export const LogAnalysisView: React.FC<LogAnalysisViewProps> = ({
                 </div>
               )}
 
-              {/* Editable Analyst Forensic Note */}
-              <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800/80">
+              {/* Editable Analyst Forensic Note + Voice-to-Text Recorder */}
+              <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800/80">
                 <label
                   htmlFor="analyst-note-input"
                   className="block text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
                   Analyst Forensic Notes (included in formal report export)
                 </label>
+
+                <VoiceNoteRecorder
+                  eventId={activeEvent.id}
+                  onNotify={onNotify}
+                  onTranscriptReady={(transcript) => {
+                    const existing = (
+                      analystNotes[activeEvent.id] ??
+                      activeEvent.analystNote ??
+                      ''
+                    ).trim();
+                    const stamp = new Date().toISOString().slice(11, 16);
+                    const entry = `[Voice ${stamp} UTC] ${transcript}`;
+                    const merged = existing ? `${existing}\n${entry}` : entry;
+                    onUpdateAnalystNote(activeEvent.id, merged);
+                  }}
+                />
+
                 <textarea
                   id="analyst-note-input"
-                  rows={3}
+                  rows={4}
                   value={analystNotes[activeEvent.id] ?? activeEvent.analystNote ?? ''}
                   onChange={(e) => onUpdateAnalystNote(activeEvent.id, e.target.value)}
-                  placeholder="Document investigative context, pivot clues, or containment verification..."
+                  placeholder="Type or record voice findings — investigative context, pivot clues, or containment verification..."
                   className="w-full rounded-lg bg-slate-50 dark:bg-[#0A0F1A] border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
                 />
               </div>

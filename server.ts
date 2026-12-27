@@ -1,11 +1,43 @@
-import express, { Request, Response } from 'express';
+import 'dotenv/config';
+import http from 'http';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { GoogleGenAI } from '@google/genai';
+import { createOpsRouter } from './server/opsRoutes';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/webm',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/ogg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/aac',
+  'audio/flac',
+]);
+
+const MAX_AUDIO_BASE64_LENGTH = 14_000_000; // ~10 MB decoded audio cap
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 // Strict allowlist regex for MITRE ATT&CK technique IDs (e.g., T1190, T1059.004)
@@ -381,6 +413,95 @@ function correlateKevAdvisories(
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.use('/api', createOpsRouter());
+
+  app.post(
+    '/api/transcribe',
+    express.json({ limit: '16mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        const body = req.body as {
+          audioBase64?: unknown;
+          mimeType?: unknown;
+          eventId?: unknown;
+        };
+
+        if (typeof body?.audioBase64 !== 'string' || body.audioBase64.trim().length < 32) {
+          res.status(400).json({ error: 'Recorded audio payload is empty or invalid.' });
+          return;
+        }
+
+        if (body.audioBase64.length > MAX_AUDIO_BASE64_LENGTH) {
+          res.status(413).json({ error: 'Audio recording exceeds the 10 MB limit. Keep clips under 3 minutes.' });
+          return;
+        }
+
+        const rawMime =
+          typeof body.mimeType === 'string'
+            ? body.mimeType.split(';')[0].trim().toLowerCase()
+            : 'audio/webm';
+        const mimeType = ALLOWED_AUDIO_MIMES.has(rawMime) ? rawMime : 'audio/webm';
+
+        const ai = getGeminiClient();
+        if (!ai) {
+          res.status(503).json({
+            error: 'Transcription service is not configured. Please check GEMINI_API_KEY in Settings > Secrets.',
+          });
+          return;
+        }
+
+        const safeEventId =
+          typeof body.eventId === 'string' && /^[A-Z0-9-]{2,20}$/.test(body.eventId)
+            ? body.eventId
+            : 'selected log event';
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.5-transcribe',
+          contents: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType,
+                  data: body.audioBase64.trim(),
+                },
+              },
+              {
+                text: `Transcribe this SOC security analyst audio finding for ${safeEventId}. Preserve IP addresses, hostnames, file paths, CVE IDs, and MITRE ATT&CK technique IDs accurately. Output only the clean transcript text with no preamble or markdown formatting.`,
+              },
+            ],
+          },
+        });
+
+        const transcript = (response.text ?? '').trim();
+        if (!transcript) {
+          res.status(422).json({
+            error: 'No clear speech was detected in the recording. Please try speaking closer to your microphone.',
+          });
+          return;
+        }
+
+        res.json({ transcript });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('[transcribe] Audio transcription error:', message);
+        if (message.includes('PERMISSION_DENIED') || message.includes('API_KEY_INVALID')) {
+          res.status(403).json({
+            error: 'Transcription credentials were rejected. Check your API key in Settings > Secrets.',
+          });
+          return;
+        }
+        if (message.includes('RESOURCE_EXHAUSTED')) {
+          res.status(429).json({
+            error: 'Transcription rate limit reached. Please wait a moment and try again.',
+          });
+          return;
+        }
+        res.status(502).json({
+          error: 'Audio transcription failed. Please try recording again.',
+        });
+      }
+    }
+  );
 
   app.get('/api/threat-intel', async (req: Request, res: Response) => {
     try {
@@ -445,12 +566,24 @@ async function startServer(): Promise<void> {
     }
   });
 
+  const httpServer = http.createServer(app);
+  let viteServer: { close: () => Promise<void> } | null = null;
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: false,
+        ws: {
+          server: httpServer,
+        },
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      },
       appType: 'spa',
     });
+    viteServer = vite;
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
@@ -460,9 +593,21 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`[Drumline II] Server listening on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      if (viteServer) {
+        void viteServer.close().finally(() => process.exit(0));
+      } else {
+        process.exit(0);
+      }
+    });
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

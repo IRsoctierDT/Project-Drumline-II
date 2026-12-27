@@ -27,6 +27,21 @@ export function evaluateEventAgainstRules(
     if (rule.sourceFilter !== 'all' && rule.sourceFilter !== event.source && event.source !== 'custom_ingest.log') {
       continue;
     }
+    if (rule.customMatcher) {
+      try {
+        if (rule.customMatcher(event.raw, event.summary)) {
+          return {
+            matchedRule: rule,
+            effectiveSeverity: rule.severity,
+            effectivePhase: rule.phase,
+            effectiveMitreId: rule.mitreId,
+          };
+        }
+      } catch {
+        // Ignore rule runtime mismatch safely
+      }
+      continue;
+    }
     try {
       const regex = new RegExp(rule.pattern, 'i');
       if (regex.test(event.raw) || regex.test(event.summary)) {

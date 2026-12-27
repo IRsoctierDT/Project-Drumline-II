@@ -30,6 +30,7 @@ import { LogAnalysisView } from './components/LogAnalysisView';
 import { IncidentReportView } from './components/IncidentReportView';
 import { RepositoryView } from './components/RepositoryView';
 import { DetectionRulesView } from './components/DetectionRulesView';
+import { AutomationOpsView } from './components/AutomationOpsView';
 
 const SCREEN_TRANSITION = {
   initial: { opacity: 0, y: 10 },
@@ -173,6 +174,23 @@ export default function App() {
     );
   };
 
+  const handleAddCompiledRules = (newRules: DetectionRule[]) => {
+    setRules((prev) => {
+      const existingIds = new Set(prev.map((r) => r.id));
+      const deduped = newRules.filter((r) => !existingIds.has(r.id));
+      const updatedExisting = prev.map((r) => {
+        const replacement = newRules.find((nr) => nr.id === r.id);
+        return replacement ?? r;
+      });
+      return [...deduped, ...updatedExisting];
+    });
+  };
+
+  const handleRemoveRule = (ruleId: string) => {
+    setRules((prev) => prev.filter((r) => r.id !== ruleId));
+    showToast(`Removed compiled rule ${ruleId}.`);
+  };
+
   const handleToggleRecommendation = (id: string) => {
     setRecommendations((prev) =>
       prev.map((r) => (r.id === id ? { ...r, completed: !r.completed } : r))
@@ -286,6 +304,19 @@ export default function App() {
                     rules={rules}
                     events={visibleEvents}
                     onToggleRule={handleToggleRule}
+                    onAddCompiledRules={handleAddCompiledRules}
+                    onRemoveRule={handleRemoveRule}
+                    onNotify={showToast}
+                  />
+                )}
+
+                {activeScreen === 'operations' && (
+                  <AutomationOpsView
+                    events={visibleEvents}
+                    onInspectEvent={handleInspectEvent}
+                    onIngestStreamLines={handleIngestRawLogs}
+                    onNavigate={setActiveScreen}
+                    onNotify={showToast}
                   />
                 )}
               </motion.div>
