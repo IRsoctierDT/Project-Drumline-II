@@ -1,0 +1,30 @@
+title: Web Application OS Command Injection and Webshell Staging
+id: 7d2f8e41-4c9a-41c8-a2b3-9f18c7d21003
+status: stable
+description: Detects command chaining metacharacters combined with curl/wget downloaders or hidden PHP webshell drops in web access logs.
+author: Project Drumline II Detection Engineering
+date: 2026-10-14
+logsource:
+  category: webserver
+  product: nginx
+detection:
+  selection_cmd_chain:
+    raw|contains:
+      - '%3Bcurl'
+      - ';curl'
+      - '%3Bwget'
+      - '||bash'
+  selection_webshell:
+    raw|contains:
+      - '.cache_sync.php'
+      - '/uploads/.'
+  filter_healthcheck:
+    raw|contains:
+      - 'HAProxy-HealthCheck'
+  condition: (selection_cmd_chain or selection_webshell) and not filter_healthcheck
+falsepositives:
+  - Authorized vulnerability scanners executing command-injection regression suites
+level: critical
+tags:
+  - attack.initial_access
+  - attack.t1190

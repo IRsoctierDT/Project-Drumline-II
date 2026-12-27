@@ -1,0 +1,65 @@
+# Project Drumline II — Vector Collector Sidecar Pipeline
+# Ingests Nginx, OpenSSH, Sysmon Linux JSON, and Zeek DNS streams ->
+# Normalizes via VRL -> Buffers in Kafka -> Persists to OpenSearch, ClickHouse & Drumline UI.
+
+[api]
+enabled = true
+address = "0.0.0.0:8686"
+
+[sources.host_logs]
+type = "file"
+include = [
+  "/host/var/log/nginx/access.log",
+  "/host/var/log/auth.log",
+  "/host/var/log/sysmon/edr.json",
+  "/host/var/log/zeek/dns.log",
+]
+read_from = "beginning"
+
+[sources.http_ndjson_ingest]
+type = "http_server"
+address = "0.0.0.0:9000"
+encoding = "ndjson"
+
+[transforms.normalize_telemetry]
+type = "remap"
+inputs = ["host_logs", "http_ndjson_ingest"]
+source = '''
+.ingested_at_utc = format_timestamp!(now(), format: "%Y-%m-%dT%H:%M:%SZ")
+.raw = string!(.message)
+.source_file = string(.file) ?? "vector_stream.log"
+.host = string(.host) ?? "sensor-node-01.corp.local"
+'''
+
+[sinks.kafka_raw_bus]
+type = "kafka"
+inputs = ["normalize_telemetry"]
+bootstrap_servers = "kafka:9092"
+topic = "drumline.telemetry.raw"
+encoding.codec = "json"
+compression = "lz4"
+
+[sinks.opensearch_archive]
+type = "elasticsearch"
+inputs = ["normalize_telemetry"]
+endpoints = ["http://opensearch:9200"]
+api_version = "v8"
+bulk.index = "drumline-events-%Y.%m.%d"
+mode = "bulk"
+
+[sinks.clickhouse_analytics]
+type = "clickhouse"
+inputs = ["normalize_telemetry"]
+endpoint = "http://clickhouse:8123"
+database = "drumline"
+table = "security_events"
+compression = "gzip"
+
+[sinks.drumline_dashboard_push]
+type = "http"
+inputs = ["normalize_telemetry"]
+uri = "${DRUMLINE_API_URL:-http://host.docker.internal:3000/api/streaming/ingest}"
+encoding.codec = "json"
+batch.max_events = 25
+batch.timeout_secs = 2
+request.headers.X-Drumline-Stream-Token = "${STREAM_INGEST_TOKEN:-}"

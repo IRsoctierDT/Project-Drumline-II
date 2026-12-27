@@ -19,6 +19,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   report: 'Formal Incident Report',
   repository: 'Repository & Automation Scripts',
   rules: 'Detection Engineering & Rules',
+  operations: 'SOAR, Threat Enrichment & Streaming',
 };
 
 export const TopBar: React.FC<TopBarProps> = ({

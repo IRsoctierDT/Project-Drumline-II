@@ -45,7 +45,7 @@ def test_extract_external_ips_drops_private_and_loopback():
 
 
 def test_rule_ids_are_unique():
-    rule_ids = [rule.rule_id for rule in log_analyzer.RULES]
+    rule_ids = [rule.rule_id for rule in log_analyzer.load_builtin_rules()]
     assert len(rule_ids) == len(set(rule_ids))
 
 

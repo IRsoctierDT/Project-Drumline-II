@@ -241,11 +241,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({ onNotify }) => {
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200">
             Repository Files
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/70">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/70 max-h-[700px] overflow-y-auto">
             {REPOSITORY_FILES.map((file) => {
               const isSelected = file.path === activeFile.path;
               const Icon =
-                file.language === 'python'
+                file.language === 'python' ||
+                file.language === 'yaml' ||
+                file.language === 'sql' ||
+                file.language === 'json'
                   ? FileCode2
                   : file.language === 'log'
                   ? Terminal

@@ -6,6 +6,7 @@ import {
   FileText,
   FolderGit2,
   ShieldCheck,
+  Workflow,
   Sun,
   Moon,
   X,
@@ -32,8 +33,9 @@ const NAV_ITEMS: Array<{
   { id: 'overview', label: 'Security Overview', icon: Activity },
   { id: 'logs', label: 'Log Analysis', icon: FileSearch },
   { id: 'report', label: 'Incident Report', icon: FileText },
-  { id: 'repository', label: 'Repo & Automation', icon: FolderGit2 },
   { id: 'rules', label: 'Detection Rules', icon: ShieldCheck },
+  { id: 'operations', label: 'SOAR & Streaming', icon: Workflow },
+  { id: 'repository', label: 'Repo & Automation', icon: FolderGit2 },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

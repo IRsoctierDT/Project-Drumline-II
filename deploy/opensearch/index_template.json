@@ -1,0 +1,29 @@
+{
+  "index_patterns": ["drumline-events-*"],
+  "priority": 200,
+  "template": {
+    "settings": {
+      "number_of_shards": 2,
+      "number_of_replicas": 1,
+      "refresh_interval": "5s"
+    },
+    "mappings": {
+      "properties": {
+        "event_id": { "type": "keyword" },
+        "ingested_at_utc": { "type": "date" },
+        "source": { "type": "keyword" },
+        "host": { "type": "keyword" },
+        "src_ip": { "type": "ip" },
+        "dest_ip": { "type": "ip" },
+        "severity": { "type": "keyword" },
+        "kill_chain_phase": { "type": "keyword" },
+        "mitre_id": { "type": "keyword" },
+        "rule_id": { "type": "keyword" },
+        "rule_engine": { "type": "keyword" },
+        "dns_entropy": { "type": "float" },
+        "bytes_out": { "type": "long" },
+        "raw": { "type": "text" }
+      }
+    }
+  }
+}

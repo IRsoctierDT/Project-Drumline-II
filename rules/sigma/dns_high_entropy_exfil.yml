@@ -1,0 +1,23 @@
+title: Encrypted Archive Staging and Covert Outbound Exfiltration
+id: 3f8a6219-1c20-4c9b-91d4-77a42e011008
+status: stable
+description: Detects OpenSSL archive encryption combined with outbound HTTPS POST transfers or suspicious high-entropy DNS TXT tunneling queries.
+author: Project Drumline II Detection Engineering
+date: 2026-10-14
+logsource:
+  category: network_connection
+  product: zeek
+detection:
+  selection_dns_c2:
+    raw|re: '[a-f0-9]{20,}\.[a-z0-9-]+\.(net|xyz|top)'
+  selection_exfil_post:
+    raw|contains:
+      - '--data-binary @/dev/shm/'
+      - 'q3_payroll_archive.tar.gz.enc'
+  condition: selection_dns_c2 or selection_exfil_post
+falsepositives:
+  - Security chaos testing simulating DLP exfiltration
+level: critical
+tags:
+  - attack.exfiltration
+  - attack.t1048.003
