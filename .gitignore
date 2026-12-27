@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Keep the sample evidence corpus under version control
+!data/*.log
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+output/

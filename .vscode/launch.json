@@ -1,0 +1,81 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Dev server (npm run dev)",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "name": "Open dashboard in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Tests (pytest)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Log analyzer (sample log)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/log_analyzer.py",
+      "args": [
+        "--input",
+        "data/drumline_ii_sample.log",
+        "--output",
+        "artifacts/triage_findings.json"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Report generator",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/report_generator.py",
+      "args": [
+        "--findings",
+        "artifacts/triage_findings.json",
+        "--raw-log",
+        "data/drumline_ii_sample.log",
+        "--incident-id",
+        "INC-2026-0419",
+        "--output",
+        "docs/INCIDENT_REPORT_INC-2026-0419.md"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Dev server + Chrome",
+      "configurations": [
+        "Dev server (npm run dev)",
+        "Open dashboard in Chrome"
+      ],
+      "stopAll": true
+    }
+  ]
+}
